@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>雨後臺北 1930 ｜ 漫遊臺北驛</title>
+<meta name="description" content="漫步臺北驛、表町通、永樂町與霞海城隍廟，在鐵軌旁看 500 形蒸汽列車駛過。">
+<meta property="og:image" content="https://garfieldhuang.github.io/Taipei1930/assets/cover.jpg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#182321 url(assets/cover.jpg) center/cover no-repeat;color:#fff9e9;height:100dvh;overflow:hidden;font:15px system-ui,"Microsoft JhengHei",sans-serif;user-select:none}
+canvas,.shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.shade{pointer-events:none;background:linear-gradient(#0a1719a6,transparent 23%,transparent 65%,#071311bb)}
+header,footer,.tools{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{top:4vh}h1{margin:0;font:700 clamp(24px,3vw,44px) Georgia,'PMingLiU',serif;letter-spacing:.09em;text-shadow:0 1px 8px #17201e}small{font-size:11px;letter-spacing:.23em;color:#ffe3ad}a,button{font:inherit;cursor:pointer;color:inherit;text-decoration:none;touch-action:none}nav{display:flex;gap:9px;align-items:center}nav a,button{border:1px solid #ffffff52;border-radius:7px;background:#142521ce;padding:11px 16px;backdrop-filter:blur(8px)}button:hover,a:hover,button:focus-visible{background:#37514a}button[aria-pressed=true],button:active{background:#ffe3b0;color:#302617;border-color:#ffe3b0}
+footer{bottom:max(4vh,env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}.tools{bottom:calc(4vh + 68px);align-items:end}.pad{display:grid;grid-template-columns:repeat(3,46px);gap:4px}.pad button{font-size:21px;padding:7px}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}
+#status{position:fixed;inset:0;display:grid;place-content:center;background:#0e1a1ba6;pointer-events:none;text-align:center;font-size:18px;letter-spacing:2px}#status:empty{display:none}
+aside{text-align:right;text-shadow:0 2px 5px #000}aside p{margin:8px 0;font-size:13px}aside button{padding:8px 14px}#location{font-weight:600;letter-spacing:.12em}#hint{pointer-events:none;position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#132520bd;border-radius:20px;padding:8px 18px;white-space:nowrap;font-size:13px;transition:opacity .6s}
+@media(max-width:720px){header{top:18px;align-items:start}small{font-size:9px}nav{gap:4px}nav a,button{font-size:13px;padding:9px 8px}footer{gap:5px;bottom:max(16px,env(safe-area-inset-bottom));left:8px;right:8px}.tools{bottom:114px}.pad{grid-template-columns:repeat(3,41px)}aside p{font-size:11px}#hint{font-size:12px;top:16%}h1{font-size:21px}nav a:last-child{display:none}}
+@media(max-height:500px){.tools{bottom:58px}header{top:10px}footer{bottom:6px}#hint{display:none}}
+</style></head>
+<body>
+<canvas aria-label="互動 3D 街景"></canvas><div class="shade"></div>
+<header><div><h1>雨後臺北</h1><small>TAIHOKU　·　1930</small></div><nav><a href="notes.html" target="_blank">歷史考證</a><a href="https://github.com/GarfieldHuang/Taipei1930/releases/tag/v1.0" target="_blank">4K 影片</a><a href="https://github.com/GarfieldHuang/Taipei1930" target="_blank">GitHub ↗</a></nav></header>
+<div id="hint">拖曳轉向　·　方向鍵或 WASD 移動</div>
+<div class="tools"><div class="pad"><button data-key="w" aria-label="前進">↑</button><button data-key="a" aria-label="左移">←</button><button data-key="s" aria-label="後退">↓</button><button data-key="d" aria-label="右移">→</button></div>
+<aside><div id="location"></div><p id="caption"></p><button id="reset">回到起點</button> <button id="play">暫停列車</button></aside></div>
+<footer id="dest"></footer><div role="status" id="status">正在載入臺北驛…</div>
+<script type="module" src="./tour.js"></script></body></html>
