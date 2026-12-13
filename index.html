@@ -12,12 +12,32 @@ footer{bottom:max(4vh,env(safe-area-inset-bottom));justify-content:center;flex-w
 aside{text-align:right;text-shadow:0 2px 5px #000}aside p{margin:8px 0;font-size:13px}aside button{padding:8px 14px}#location{font-weight:600;letter-spacing:.12em}#hint{pointer-events:none;position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#132520bd;border-radius:20px;padding:8px 18px;white-space:nowrap;font-size:13px;transition:opacity .6s}
 @media(max-width:720px){header{top:18px;align-items:start}small{font-size:9px}nav{gap:4px}nav a,button{font-size:13px;padding:9px 8px}footer{gap:5px;bottom:max(16px,env(safe-area-inset-bottom));left:8px;right:8px}.tools{bottom:114px}.pad{grid-template-columns:repeat(3,41px)}aside p{font-size:11px}#hint{font-size:12px;top:16%}h1{font-size:21px}nav a:last-child{display:none}}
 @media(max-height:500px){.tools{bottom:58px}header{top:10px}footer{bottom:6px}#hint{display:none}}
+#map{border:0;border-radius:14px;background:#faf4e5;color:#213831;width:min(370px,92vw);padding:19px;max-height:92dvh}#map::backdrop{background:#071811a8}#map svg{width:100%;display:block;margin:13px auto;max-height:46dvh}
+.map-head,.maplinks{display:flex;align-items:center;justify-content:space-between;gap:6px}#map button{font-size:14px;padding:8px 11px;color:white}#map p{font-size:14px;line-height:1.65;margin:10px 0 16px}
+#geo{position:fixed;top:calc(4vh + 90px);left:4vw;color:#ffe1ab;font-size:13px;letter-spacing:1px}
+#caption{background:#142521bb;padding:6px 10px;border-radius:5px}#north{font-size:13px;margin:6px 0;padding:7px 9px;display:block;margin-left:auto}#north[hidden]{display:none}
+@media(max-width:720px){#geo{top:77px;left:4vw;padding:7px 9px}#hint{top:24%}#caption{max-width:178px}#dest{display:grid;grid-template-columns:repeat(3,minmax(72px,110px))}.tools{bottom:calc(104px + env(safe-area-inset-bottom))}}
+@media(max-height:500px){#geo{top:58px}.tools{bottom:55px}#dest{display:flex}#caption{display:none}}
 </style></head>
 <body>
 <canvas aria-label="互動 3D 街景"></canvas><div class="shade"></div>
-<header><div><h1>雨後臺北</h1><small>TAIHOKU　·　1930</small></div><nav><a href="notes.html" target="_blank">歷史考證</a><a href="https://github.com/GarfieldHuang/Taipei1930/releases/tag/v1.0" target="_blank">4K 影片</a><a href="https://github.com/GarfieldHuang/Taipei1930" target="_blank">GitHub ↗</a></nav></header>
-<div id="hint">拖曳轉向　·　方向鍵或 WASD 移動</div>
+<header><div><h1>雨後臺北</h1><small>TAIHOKU　·　1930</small></div><nav><a href="notes.html" target="_blank">歷史考證</a><a href="https://github.com/GarfieldHuang/Taipei1930/releases" target="_blank">4K 影片</a><a href="https://github.com/GarfieldHuang/Taipei1930" target="_blank">GitHub ↗</a></nav></header>
+<button id="geo">查看兩區位置 ↗</button><dialog id="map" aria-labelledby="mapTitle">
+<div class="map-head"><strong id="mapTitle">兩區的相對位置</strong><button id="back">關閉</button></div>
+<svg viewBox="0 0 320 310" role="img" aria-label="北方在上。大稻埕在車站西北方約一公里，霞海城隍廟在市場北方約125公尺。">
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#98a88c" opacity=".36"/></pattern></defs>
+<rect width="320" height="310" fill="url(#grid)"/>
+<g stroke="#916440" fill="none" stroke-width="1.4" stroke-dasharray="4 4"><path d="M78 42L204 260 82 71"/></g>
+<path stroke="#356351" stroke-width="3" d="M74 23L80 102M168 267H248M204 267V299"/>
+<g fill="#a14726" stroke="#fff7dd" stroke-width="2"><circle cx="78" cy="42" r="6"/><circle cx="82" cy="71" r="6"/><circle cx="204" cy="260" r="6"/></g>
+<g fill="#1d3c33" font-size="14" font-weight="600"><text x="93" y="46">霞海城隍廟</text><text x="97" y="75">永樂町市場</text><text x="216" y="256">臺北驛</text><text x="290" y="26">北</text><path d="M297 33l-6 20 6-4 6 4z"/></g>
+<g fill="#693c25" font-size="12"><text x="8" y="60">約 125 m</text><text x="158" y="147">西北約 1 公里</text><text x="158" y="165">跨區跳轉</text><text x="12" y="283">250 m</text></g>
+<path d="M12 289v5h60v-5" stroke="#264439" stroke-width="2" fill="none"/>
+</svg>
+<p>以第二代車站正門為起點，市場約 940 公尺，廟口約 1,050 公尺。皆為直線估距。兩區間未建模，請選地點跳轉。</p>
+<div class="maplinks"><button data-go="0">臺北驛</button><button data-go="3">永樂町市場</button><button data-go="4">廟口</button></div>
+</dialog><div id="hint">拖曳轉向　·　方向鍵或 WASD 移動</div>
 <div class="tools"><div class="pad"><button data-key="w" aria-label="前進">↑</button><button data-key="a" aria-label="左移">←</button><button data-key="s" aria-label="後退">↓</button><button data-key="d" aria-label="右移">→</button></div>
-<aside><div id="location"></div><p id="caption"></p><button id="reset">回到起點</button> <button id="play">暫停列車</button></aside></div>
+<aside><div id="location"></div><p id="caption"></p><button id="north" hidden>沿街朝北 ↑</button><button id="reset">回到起點</button> <button id="play">暫停列車</button></aside></div>
 <footer id="dest"></footer><div role="status" id="status">正在載入臺北驛…</div>
-<script type="module" src="./tour.js?v=2"></script></body></html>
+<script type="module" src="./tour.js?v=3"></script></body></html>

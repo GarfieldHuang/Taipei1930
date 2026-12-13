@@ -1,11 +1,19 @@
 import * as T from './vendor/three.module.min.js';
 const $=s=>document.querySelector(s),canvas=$('canvas'),status=$('#status'),V=T.Vector3;
+const C=Math.cos(Math.PI/36),S=Math.sin(Math.PI/36);
+function street(e,n){return [-536+C*e-S*n,909+S*e+C*n]}
+function local(x,y){return [(x+536)*C+(y-909)*S,(y-909)*C-(x+536)*S]}
+const map=$('#map');
+$('#geo').onclick=()=>map.showModal();
+$('#back').onclick=()=>map.close();
+map.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{map.close();go(+b.dataset.go).catch(fail)});
+$('#north').onclick=()=>{yaw=-Math.PI/36;pitch=.028};
 const places=[
  ['臺北驛',-7,-26,1.72,0,0,5.3,'第二代站房與車寄'],
  ['鐵道旁',6,27.9,2.35,-5,21.5,2.13,'500 形蒸汽機車'],
  ['表町通',-4,-74,1.66,-10,-55,3.65,'旅館與寫真館'],
- ['永樂町',199.9,-42,1.54,196.4,-34,1.86,'市場露攤與布行'],
- ['廟口',200,-11,1.65,200,0,2.9,'霞海城隍廟'],
+ ['永樂町市場',...street(-.95,-128.1),1.62,...street(4.4,-125.2),2.65,'永樂町市場'],
+ ['廟口',...street(.12,-.6),1.65,...street(11,0),2.87,'霞海城隍廟'],
  ['鳥瞰',-3,-94,20,0,-46,3.4,'站前商街']
 ];
 let current=0,yaw=0,pitch=0,playing=true,x=-7,ready=false,sequence=0;
@@ -85,10 +93,11 @@ function pose(){
 async function go(i){
  const seq=++sequence;ready=false;keys.clear();status.textContent='正在載入'+places[i][0]+'…';
  const market=i===3||i===4;
- await Promise.all((market?['ground','market']:['ground','city','train']).map(need));if(seq!==sequence)return;
- current=i;pose();for(let [n,g] of Object.entries(groups))g.visible=n==='ground'||(n==='market')===market;
+ await Promise.all((market?['dadaocheng']:['ground','city','train']).map(need));if(seq!==sequence)return;
+ current=i;pose();for(let [n,g] of Object.entries(groups))g.visible=(n==='dadaocheng')===market;
  $('#location').textContent=places[i][0];$('#caption').textContent=places[i][7];
- $('#play').hidden=i!==1;
+ $('#play').hidden=i!==1;$('#north').hidden=!market;
+ $('#geo').textContent=market?'大稻埕　·　查看兩區位置 ↗':'站前　·　往西北約 1 公里到大稻埕 ↗';
  [...$('#dest').children].forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
  status.textContent='';ready=true;history.replaceState(null,'','#'+(i+1));
 }
@@ -103,14 +112,22 @@ for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key);
 }
 function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()}
-window.onkeydown=e=>{if(['w','a','s','d'].includes(key(e))){e.preventDefault();keys.add(key(e))}};
+window.onkeydown=e=>{if(map.open)return;if(['w','a','s','d'].includes(key(e))){e.preventDefault();keys.add(key(e))}};
 window.onkeyup=e=>keys.delete(key(e));window.onblur=()=>keys.clear();
 function move(dt){
  const f=keys.has('w')-keys.has('s'),r=keys.has('d')-keys.has('a'),step=dt*(current===5?9:2.65)/Math.max(1,Math.hypot(f,r)),p=cam.position;
  let a=p.x+step*(f*Math.sin(yaw)+r*Math.cos(yaw)),b=p.y+step*(f*Math.cos(yaw)-r*Math.sin(yaw));
  const clamp=T.MathUtils.clamp;
  if(current===1){a=clamp(a,-36,36);b=clamp(b,26.99,28.37)}
- else if(current===3||current===4){b=clamp(b,-53,-2);let w=b<-9?1.58:2.68;a=clamp(a,200-w,200+w)}
+ else if(current===3||current===4){
+  let [e,n]=local(a,b);n=clamp(n,-164,29);
+  let w=n<-98&&n>-148?1.52:3.18;
+  [a,b]=street(clamp(e,-w,Math.abs(n)<4?7:w),n);
+  const zone=n<-107?'永樂町市場':Math.abs(n)<13?'霞海城隍廟':'永樂町通';
+  const note=Math.abs(n)<6?'廟門朝西略偏南，市場在南方':n<0?'向北至廟口約 '+Math.round(-n)+' 公尺':'向南至廟口約 '+Math.round(n)+' 公尺';
+  if($('#location').textContent!==zone)$('#location').textContent=zone;
+  if($('#caption').textContent!==note)$('#caption').textContent=note;
+ }
  else{b=clamp(b,-110,current===5?-14:-5.4);let w=b<-39?7.19:23;a=clamp(a,-w,w)}
  p.x=a;p.y=b;cam.lookAt(a+Math.sin(yaw)*Math.cos(pitch),b+Math.cos(yaw)*Math.cos(pitch),p.z+Math.sin(pitch));
 }
@@ -134,7 +151,7 @@ async function start(){
  await go(Math.max(0,Math.min(5,(parseInt(location.hash.slice(1))||1)-1)));let last=performance.now();
  setTimeout(()=>$('#hint').style.opacity=0,6000);
  renderer.setAnimationLoop(now=>{
-  let dt=Math.min(.09,(now-last)/1000);last=now;if(!ready)return;
+  let dt=Math.min(.09,(now-last)/1000);last=now;if(!ready||map.open)return;
   move(dt);dome.position.copy(cam.position);smoke.visible=!!groups.train?.visible;if(groups.train?.visible)train(dt);
   sun.target.position.copy(cam.position);sun.target.position.z=0;
   sun.position.copy(sun.target.position).add(new V(29,current===1?46:-39,60));renderer.render(scene,cam);
