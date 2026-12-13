@@ -14,20 +14,43 @@ cam.up.set(0,0,1);scene.background=new T.Color(0x9dc3de);scene.fog=new T.FogExp2
 scene.add(new T.HemisphereLight(0xe6f1ff,0xbba084,1.72),sun,sun.target);scene.children[0].position.set(0,0,1);
 sun.castShadow=true;sun.shadow.mapSize.setScalar(innerWidth<700?1024:2048);sun.shadow.bias=-.00035;
 Object.assign(sun.shadow.camera,{left:-39,right:39,top:39,bottom:-39,near:1,far:180});sun.shadow.camera.updateProjectionMatrix();
+const clouds=new T.TextureLoader().load('assets/sky.jpg');
+const dome=new T.Mesh(new T.SphereGeometry(214,64,32),new T.ShaderMaterial({
+ side:T.BackSide,depthWrite:false,uniforms:{clouds:{value:clouds}},
+ vertexShader:'varying vec2 st;void main(){ st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform sampler2D clouds;varying vec2 st;void main(){
+ vec3 sky=texture2D(clouds,st).rgb;
+ gl_FragColor=vec4(mix(vec3(.74,.815,.87),sky*.86+.105,smoothstep(.48,.76,st.y)),1.);
+ #include <colorspace_fragment>
+ }`}));
+dome.rotation.x=Math.PI/2;dome.renderOrder=-1;scene.add(dome);
+const smoke=new T.Group();scene.add(smoke);
+for(let i=0;i<26;i++){
+ const puff=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,
+ uniforms:{opacity:{value:0},seed:{value:i*3.2}},
+ vertexShader:'varying vec2 st;void main(){st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 st;uniform float opacity,seed;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 f=fract(p),a=f*f*(3.-2.*f);vec2 b=floor(p);return mix(mix(hash(b),hash(b+vec2(1,0)),a.x),mix(hash(b+vec2(0,1)),hash(b+vec2(1,1)),a.x),a.y);}
+ void main(){float n=noise(st*5.+seed)*.65+noise(st*13.+seed)*.35;
+ float a=1.-smoothstep(.04,.49,length(st-.5)+(.5-n)*.24);
+ gl_FragColor=vec4(vec3(.68+.17*n),opacity*a*n);}`}));
+ smoke.add(puff);
+}
 const groups={},promises={},textures=['grey_plaster','rough_wood','red_brick_03','worn_asphalt'].map(name=>{
  let t=new T.TextureLoader().load('assets/'+name+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
 });
 const mat=new T.MeshPhongMaterial({flatShading:true,side:T.DoubleSide,shininess:17,specular:0x171815});
 mat.onBeforeCompile=sh=>{
  textures.forEach((v,i)=>sh.uniforms['surface'+i]={value:v});
- sh.vertexShader='attribute vec4 tint; varying vec4 paint;varying vec3 localP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npaint=tint;localP=position;');
+ sh.vertexShader='attribute vec4 tint; varying vec4 paint;varying vec3 localP;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal = vec3(0.,0.,1.);').replace('#include <begin_vertex>','#include <begin_vertex>\npaint=tint;localP=position;');
  sh.fragmentShader='varying vec4 paint;varying vec3 localP;uniform sampler2D surface0,surface1,surface2,surface3;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
  vec3 q=abs(normalize(cross(dFdx(localP),dFdy(localP))));
  vec2 tile=(q.z>.68)?localP.xy:(q.x>q.y?localP.yz:localP.xz);
  float k=floor(paint.a*255.+.5);
  vec3 base=pow(paint.rgb,vec3(2.2));
  vec3 stone=texture2D(surface0,tile*.52).rgb;
- if(k==6.){vec3 road=texture2D(surface3,tile*.117).rgb; base=road*road*.91;}
+ if(k==6.){vec3 road=texture2D(surface3,tile*.117).rgb; float wet=smoothstep(.37,.58,texture2D(surface0,tile*.093).r-.16+road.g*.28);base=mix(road*road*.87,road*road*.28+vec3(.035,.055,.075),wet);}
  else if(k==4.)base*=pow(texture2D(surface2,tile*.42).rgb*2.66,vec3(1.52));
  else if(k==1.)base*=pow(texture2D(surface1,tile*.62).rgb*2.38,vec3(1.36));
  else if(k==3.)base+=vec3(.025,.038,.047);
@@ -57,7 +80,7 @@ function need(z){return promises[z]??=fetchScene(z)}
 function pose(){
  const [,a,b,h,tx,ty,tz]=places[current];cam.position.set(a,b,h);
  yaw=Math.atan2(tx-a,ty-b);pitch=Math.atan2(tz-h,Math.hypot(tx-a,ty-b));
- if(current===1)x=-7;
+ if(current===1)x=-8;
 }
 async function go(i){
  const seq=++sequence;ready=false;keys.clear();status.textContent='正在載入'+places[i][0]+'…';
@@ -67,7 +90,7 @@ async function go(i){
  $('#location').textContent=places[i][0];$('#caption').textContent=places[i][7];
  $('#play').hidden=i!==1;
  [...$('#dest').children].forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
- status.textContent='';ready=true;location.hash=String(i+1);
+ status.textContent='';ready=true;history.replaceState(null,'','#'+(i+1));
 }
 function fail(e){console.error(e);status.textContent='無法載入 3D 街景，請重新整理或使用支援 WebGL 2 的瀏覽器。'}
 places.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a[0];b.onclick=()=>go(i).catch(fail);$('#dest').append(b)});
@@ -93,6 +116,7 @@ function move(dt){
 }
 function train(dt){
  if(playing)x+=dt*3.96;if(x>112)x=-55;
+ smoke.children.forEach((p,i)=>{const t=((x+120)*.42+i)%26/26; p.position.set(x+3.46-14*t,21.5+t*.8+Math.sin(i)*t,4.28+5.6*t);p.scale.setScalar(.56+4.5*t);p.quaternion.copy(cam.quaternion);p.material.uniforms.opacity.value=.66*(1-t)**1.6;});
  const g=groups.train;g.position.set(x,21.5,0);
  for(const m of g.children){
   if(m.name.startsWith('Wheelset'))m.rotation.y=x/(m.position.z-.316);
@@ -106,12 +130,12 @@ function train(dt){
 }
 async function start(){
  let renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
- window.onresize=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.85?83:61;cam.updateProjectionMatrix()};onresize();
- await go(Math.max(0,Math.min(5,(Number(location.hash.slice(1))||1)-1)));let last=performance.now();
+ window.onhashchange=()=>go(Math.max(0,Math.min(5,(parseInt(location.hash.slice(1))||1)-1))).catch(fail);window.onresize=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.85?83:61;cam.updateProjectionMatrix()};onresize();
+ await go(Math.max(0,Math.min(5,(parseInt(location.hash.slice(1))||1)-1)));let last=performance.now();
  setTimeout(()=>$('#hint').style.opacity=0,6000);
  renderer.setAnimationLoop(now=>{
   let dt=Math.min(.09,(now-last)/1000);last=now;if(!ready)return;
-  move(dt);if(groups.train?.visible)train(dt);
+  move(dt);dome.position.copy(cam.position);smoke.visible=!!groups.train?.visible;if(groups.train?.visible)train(dt);
   sun.target.position.copy(cam.position);sun.target.position.z=0;
   sun.position.copy(sun.target.position).add(new V(29,current===1?46:-39,60));renderer.render(scene,cam);
  });
